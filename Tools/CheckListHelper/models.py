@@ -33,12 +33,14 @@ class ProjectModel:
             print(f"Ошибка сохранения: {e}")
             return False
 
-    def add_project(self, name, version, template):
-        """Добавляет новый проект"""
+    def add_project(self, name, version, template, current_milestone=None):
+        """Добавляет новый проект с указанием текущего этапа"""
         if name not in self.projects:
             self.projects[name] = {
                 "version": version,
                 "template": template,
+                "current_milestone": current_milestone,  # Текущий этап разработки
+                "milestones": {},  # Прогресс по каждому этапу для проекта
                 "created": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 "objects": {},
                 "checklists": {}
@@ -51,6 +53,7 @@ class ProjectModel:
         if project_name in self.projects and object_name not in self.projects[project_name]["objects"]:
             self.projects[project_name]["objects"][object_name] = {
                 "created": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "milestones": {},  # Прогресс по каждому этапу для объекта
                 "checklists": {}
             }
             return True
@@ -95,6 +98,55 @@ class ProjectModel:
         """Возвращает версию проекта"""
         return self.projects.get(project_name, {}).get("version", "—")
 
+    def get_project_current_milestone(self, project_name):
+        """Возвращает текущий этап проекта"""
+        return self.projects.get(project_name, {}).get("current_milestone")
+
+    def set_project_current_milestone(self, project_name, milestone_name):
+        """Устанавливает текущий этап проекта"""
+        if project_name in self.projects:
+            self.projects[project_name]["current_milestone"] = milestone_name
+            return True
+        return False
+
+    def get_object_current_milestone(self, project_name, object_name):
+        """Возвращает текущий этап объекта"""
+        if project_name in self.projects and object_name in self.projects[project_name]["objects"]:
+            return self.projects[project_name]["objects"][object_name].get("current_milestone")
+        return None
+
+    def set_object_current_milestone(self, project_name, object_name, milestone_name):
+        """Устанавливает текущий этап объекта"""
+        if project_name in self.projects and object_name in self.projects[project_name]["objects"]:
+            self.projects[project_name]["objects"][object_name]["current_milestone"] = milestone_name
+            return True
+        return False
+
+    def update_milestone_progress(self, project_name, object_name, milestone_name, progress_data):
+        """Обновляет прогресс по этапу для проекта или объекта"""
+        if object_name:
+            # Для объекта
+            if project_name in self.projects and object_name in self.projects[project_name]["objects"]:
+                if "milestones" not in self.projects[project_name]["objects"][object_name]:
+                    self.projects[project_name]["objects"][object_name]["milestones"] = {}
+                self.projects[project_name]["objects"][object_name]["milestones"][milestone_name] = progress_data
+        else:
+            # Для проекта
+            if project_name in self.projects:
+                if "milestones" not in self.projects[project_name]:
+                    self.projects[project_name]["milestones"] = {}
+                self.projects[project_name]["milestones"][milestone_name] = progress_data
+
+    def get_milestone_progress(self, project_name, object_name, milestone_name):
+        """Возвращает прогресс по этапу"""
+        try:
+            if object_name:
+                return self.projects[project_name]["objects"][object_name]["milestones"].get(milestone_name, {})
+            else:
+                return self.projects[project_name]["milestones"].get(milestone_name, {})
+        except:
+            return {}
+
     def update_project_template(self, project_name, template_name):
         """Обновляет шаблон проекта"""
         if project_name in self.projects:
@@ -110,7 +162,8 @@ class ProjectModel:
                 if tab_name != "Генплан":
                     self.projects[project_name]["checklists"][tab_name] = {}
                     for item in items:
-                        self.projects[project_name]["checklists"][tab_name][item] = {
+                        item_name = item["name"] if isinstance(item, dict) else item
+                        self.projects[project_name]["checklists"][tab_name][item_name] = {
                             "status": 0,
                             "comment": None
                         }
@@ -124,7 +177,8 @@ class ProjectModel:
                 "Генплан" in template_data):
             self.projects[project_name]["objects"][object_name]["checklists"] = {}
             for item in template_data["Генплан"]:
-                self.projects[project_name]["objects"][object_name]["checklists"][item] = {
+                item_name = item["name"] if isinstance(item, dict) else item
+                self.projects[project_name]["objects"][object_name]["checklists"][item_name] = {
                     "status": 0,
                     "comment": None
                 }

@@ -7,6 +7,7 @@ class Config:
     APP_GEOMETRY = "1600x900"
     DATA_FILE = "projects_data.json"
     TEMPLATES_DIR = "checklist_templates"
+    MILESTONES_DIR = "milestones"  # Новая директория для этапов
     EXPORTS_DIR = "exports"
 
     # Цвета для статусов
@@ -14,7 +15,9 @@ class Config:
         "done": "#4CAF50",  # Зеленый
         "bug": "#F44336",  # Красный
         "none": "#FFFFFF",  # Белый
-        "selected": "#E3F2FD"  # Голубой для выделения
+        "selected": "#E3F2FD",  # Голубой для выделения
+        "milestone_bg": "#E8EAF6",  # Светло-фиолетовый для этапов
+        "milestone_fg": "#1A237E"  # Темно-синий для текста этапов
     }
 
     # Настройки интерфейса
@@ -31,6 +34,11 @@ class Config:
 def get_template_path(filename):
     """Возвращает полный путь к файлу шаблона"""
     return os.path.join(Config.TEMPLATES_DIR, filename)
+
+
+def get_milestone_path(filename):
+    """Возвращает полный путь к файлу этапа"""
+    return os.path.join(Config.MILESTONES_DIR, filename)
 
 
 def get_data_path():
