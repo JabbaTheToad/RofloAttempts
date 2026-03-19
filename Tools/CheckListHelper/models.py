@@ -33,14 +33,15 @@ class ProjectModel:
             print(f"Ошибка сохранения: {e}")
             return False
 
-    def add_project(self, name, version, template, current_milestone=None):
-        """Добавляет новый проект с указанием текущего этапа"""
+    def add_project(self, name, version, template, current_milestone=None, yougile_config=None):
+        """Добавляет новый проект с указанием текущего этапа и настроек Yougile"""
         if name not in self.projects:
             self.projects[name] = {
                 "version": version,
                 "template": template,
-                "current_milestone": current_milestone,  # Текущий этап разработки
-                "milestones": {},  # Прогресс по каждому этапу для проекта
+                "current_milestone": current_milestone,
+                "yougile": yougile_config or {},  # Настройки Yougile
+                "milestones": {},
                 "created": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 "objects": {},
                 "checklists": {}
@@ -48,16 +49,42 @@ class ProjectModel:
             return True
         return False
 
-    def add_object(self, project_name, object_name):
-        """Добавляет объект к проекту"""
+    def update_yougile_config(self, project_name, yougile_config):
+        """Обновляет настройки Yougile для проекта"""
+        if project_name in self.projects:
+            self.projects[project_name]["yougile"] = yougile_config
+            return True
+        return False
+
+    def get_yougile_config(self, project_name):
+        """Возвращает настройки Yougile для проекта"""
+        return self.projects.get(project_name, {}).get("yougile", {})
+
+    def add_object(self, project_name, object_name, yougile_config=None):
+        """Добавляет объект к проекту с возможностью указания настроек Yougile"""
         if project_name in self.projects and object_name not in self.projects[project_name]["objects"]:
             self.projects[project_name]["objects"][object_name] = {
                 "created": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "milestones": {},  # Прогресс по каждому этапу для объекта
+                "yougile": yougile_config or {},  # Настройки Yougile для объекта
+                "milestones": {},
                 "checklists": {}
             }
             return True
         return False
+
+    def update_object_yougile_config(self, project_name, object_name, yougile_config):
+        """Обновляет настройки Yougile для объекта"""
+        if project_name in self.projects and object_name in self.projects[project_name]["objects"]:
+            self.projects[project_name]["objects"][object_name]["yougile"] = yougile_config
+            return True
+        return False
+
+    def get_object_yougile_config(self, project_name, object_name):
+        """Возвращает настройки Yougile для объекта"""
+        try:
+            return self.projects[project_name]["objects"][object_name].get("yougile", {})
+        except:
+            return {}
 
     def delete_project(self, project_name):
         """Удаляет проект"""
